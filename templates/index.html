@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SkillAgent AI</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #343541;
+            color: white;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .header {
+            padding: 15px;
+            background: #202123;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .chat {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message {
+            max-width: 65%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 10px;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+
+        .user {
+            background: #4e8cff;
+            align-self: flex-end;
+        }
+
+        .bot {
+            background: #444654;
+            align-self: flex-start;
+        }
+
+        .input-area {
+            display: flex;
+            padding: 15px;
+            background: #202123;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 5px;
+            border: none;
+            outline: none;
+            font-size: 14px;
+        }
+
+        button {
+            margin-left: 10px;
+            padding: 12px 20px;
+            border: none;
+            background: #19c37d;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #15a46a;
+        }
+
+        .typing {
+            font-style: italic;
+            opacity: 0.7;
+        }
+
+        .suggestions {
+            display: flex;
+            gap: 10px;
+            padding: 10px 20px;
+            background: #343541;
+            flex-wrap: wrap;
+        }
+
+        .suggestion-btn {
+            padding: 8px 12px;
+            border: 1px solid #555;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            background: #444654;
+        }
+
+        .suggestion-btn:hover {
+            background: #555;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">🤖 SkillAgent AI</div>
+
+    <div id="chat" class="chat"></div>
+
+    <!-- 🔥 Quick Suggestions -->
+    <div class="suggestions">
+        <div class="suggestion-btn" onclick="quickSend('Suggest AI jobs')">AI Jobs</div>
+        <div class="suggestion-btn" onclick="quickSend('What skills do I need for AI?')">AI Skills</div>
+        <div class="suggestion-btn" onclick="quickSend('Give me roadmap for AI career')">Roadmap</div>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="Ask about jobs, skills, roadmap..." onkeypress="handleKey(event)">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+
+</div>
+
+<script>
+
+function appendMessage(text, className) {
+    const chat = document.getElementById("chat");
+
+    const msg = document.createElement("div");
+    msg.classList.add("message", className);
+    msg.innerText = text;
+
+    chat.appendChild(msg);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+function sendMessage(customMessage = null) {
+    let input = document.getElementById("userInput");
+    let message = customMessage || input.value.trim();
+
+    if (!message) return;
+
+    appendMessage(message, "user");
+
+    // 🔥 Typing animation
+    let typing = document.createElement("div");
+    typing.classList.add("message", "bot", "typing");
+    typing.innerText = "Typing...";
+    document.getElementById("chat").appendChild(typing);
+
+    fetch("/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({message: message})
+    })
+    .then(res => res.json())
+    .then(data => {
+        typing.remove();
+        appendMessage(data.response, "bot");
+    })
+    .catch(() => {
+        typing.remove();
+        appendMessage("⚠️ Error connecting to server", "bot");
+    });
+
+    input.value = "";
+}
+
+function quickSend(text) {
+    sendMessage(text);
+}
+
+function handleKey(event) {
+    if (event.key === "Enter") {
+        sendMessage();
+    }
+}
+
+// 👇 Welcome Message
+window.onload = function() {
+    appendMessage(
+        "Hi! 👋 I’m your AI Career Agent.\n\n" +
+        "I can help you with:\n" +
+        "• AI jobs\n" +
+        "• Skills to learn\n" +
+        "• Career roadmap\n\n" +
+        "Try asking something!",
+        "bot"
+    );
+};
+
+</script>
+
+</body>
+</html>
